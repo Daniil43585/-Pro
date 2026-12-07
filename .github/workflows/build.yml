@@ -1,8 +1,8 @@
-name: Build TranslatePro APK
+name: Build APK
 
 on:
-  workflow_dispatch:
   push:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -10,28 +10,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: unzip -q *.zip
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Extract project
-        run: |
-          mkdir project
-          unzip -q TranslatePro-Offline-Source.zip -d project
+      - uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK components
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.5
 
-      - name: Build APK
-        run: |
-          cd project
-          gradle assembleDebug --no-daemon
+      - name: Build debug APK
+        working-directory: TranslatePro
+        run: gradle assembleDebug --no-daemon
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Rename APK
+        run: cp TranslatePro/app/build/outputs/apk/debug/app-debug.apk TranslatePro.apk
+
+      - uses: actions/upload-artifact@v4
         with:
           name: TranslatePro-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: TranslatePro.apk
